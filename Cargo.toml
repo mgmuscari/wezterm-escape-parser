@@ -1,0 +1,72 @@
+# VENDORED, MINIMALLY-FORKED copy of wezterm-escape-parser @ git rev b11cd7a
+# (https://github.com/wezterm/wezterm). See ./README.md for the exact diff.
+#
+# Only `src/parser/sixel.rs` diverges behaviourally (two device-heap-safety
+# edits) plus a one-line `pub use` re-export in `src/parser/mod.rs` for test
+# visibility. Every other source file is byte-identical to upstream.
+#
+# The manifest differs from upstream only in that `{ workspace = true }`
+# inheritance is expanded to the concrete versions the wezterm workspace pins
+# (this crate is no longer inside that workspace), and the wezterm-internal
+# path deps point back at the same git rev so they unify with the rest of the
+# dependency graph in Cargo.lock.
+[package]
+authors = ["Wez Furlong"]
+name = "wezterm-escape-parser"
+version = "0.1.0"
+edition = "2024"
+repository = "https://github.com/wezterm/wezterm"
+description = "Escape Sequence Parser (vendored, device-heap-safe fork)"
+license = "MIT"
+
+[dependencies]
+base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+bitflags = "2.0"
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+image = { version = "0.25", optional = true }
+log = "0.4"
+nix = { version = "0.29", optional = true, features = ["mman", "fs"] }
+num-derive = "0.4"
+num-traits = { version = "0.2", default-features = false }
+ordered-float = { version = "4.1", default-features = false }
+pest = { version = "2.7", optional = true }
+pest_derive = { version = "2.7", optional = true }
+serde = { version = "1.0", default-features = false, features = ["derive"], optional = true }
+sha2 = { version = "0.10", optional = true }
+thiserror = { version = "2.0", default-features = false }
+vtparse = { git = "https://github.com/wezterm/wezterm", version = "0.7", default-features = false, features = ["alloc"] }
+wezterm-blob-leases = { git = "https://github.com/wezterm/wezterm", version = "0.1.1", optional = true }
+wezterm-color-types = { git = "https://github.com/wezterm/wezterm", version = "0.3", default-features = false }
+wezterm-dynamic = { git = "https://github.com/wezterm/wezterm", version = "0.2.1", default-features = false }
+wezterm-input-types = { git = "https://github.com/wezterm/wezterm", version = "0.1", default-features = false }
+
+[target."cfg(windows)".dependencies.winapi]
+version = "0.3.9"
+optional = true
+features = [
+    "winbase",
+    "winerror",
+    "winnls",
+    "winuser",
+    "consoleapi",
+    "handleapi",
+    "fileapi",
+    "synchapi",
+    "memoryapi",
+    "winnt",
+    "impl-default",
+]
+
+[features]
+std = ["vtparse/std", "thiserror/std", "wezterm-input-types/std", "hex/std", "wezterm-dynamic/std"]
+kitty-shm = ["dep:nix", "dep:winapi"]
+use_serde = ["dep:serde", "wezterm-color-types/use_serde", "wezterm-blob-leases/serde", "bitflags/serde", "wezterm-input-types/serde"]
+use_image = ["image", "dep:image"]
+image = ["sha2", "wezterm-blob-leases"]
+tmux_cc = ["dep:pest", "dep:pest_derive"]
+docs = ["use_serde", "image", "tmux_cc", "kitty-shm"]
+
+# Standalone workspace root: this vendored crate is referenced by the parent
+# picocalc-wezterm workspace only via `[patch]`, so it must NOT be auto-adopted
+# as a member of that workspace.
+[workspace]
